@@ -13,7 +13,7 @@ import { HOME_PIECES, ISLANDS, JOURNEY, islandById, waterfallSpot } from './worl
 export type Sfx = 'step' | 'jump' | 'land' | 'hop' | 'use' | 'gear' | 'stamp' | 'caught' | 'open' | 'close' | 'clank' | 'splash' | 'mode'
 
 let ctx: AudioContext | null = null
-let master: GainNode, noise: AudioBuffer, musicBus: GainNode
+let master: GainNode, world: GainNode, noise: AudioBuffer, musicBus: GainNode
 let enabled = true
 let night = false
 const level = { ship: null as GainNode | null, fire: null as GainNode | null, water: null as GainNode | null, crickets: null as GainNode | null }
@@ -74,7 +74,7 @@ function filter(type: BiquadFilterType, freq: number, q = 0.7) {
   f.Q.value = q
   return f
 }
-function gain(v: number, to: AudioNode = master) {
+function gain(v: number, to: AudioNode = world) {
   const g = ctx!.createGain()
   g.gain.value = v
   g.connect(to)
@@ -90,6 +90,9 @@ export function initAudio() {
   master = ctx.createGain()
   master.gain.value = enabled ? VOLUME : 0
   master.connect(ctx.destination)
+  // everything the world makes goes through `world`, so it can be turned down while the trailer plays
+  world = ctx.createGain()
+  world.connect(master)
   noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
   const d = noise.getChannelData(0)
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
@@ -156,7 +159,7 @@ export function initAudio() {
   feedback.gain.value = 0.38
   musicBus.connect(echo)
   echo.connect(feedback).connect(echo)
-  echo.connect(master)
+  echo.connect(world)
   window.setTimeout(melody, 1500)
   window.setInterval(crackle, 110)
 
@@ -210,7 +213,7 @@ function tone(freq: number, dur: number, vol: number, type: OscillatorType = 'si
   g.gain.setValueAtTime(0, t)
   g.gain.linearRampToValueAtTime(vol, t + 0.008)
   g.gain.exponentialRampToValueAtTime(0.001, t + dur)
-  o.connect(g).connect(master)
+  o.connect(g).connect(world)
   o.start(t)
   o.stop(t + dur + 0.05)
 }
@@ -219,7 +222,7 @@ function burstOf(dur: number, freq: number, vol: number, type: BiquadFilterType 
   src.buffer = noise
   g.gain.setValueAtTime(vol, t)
   g.gain.exponentialRampToValueAtTime(0.001, t + dur)
-  src.connect(filter(type, freq, 1)).connect(g).connect(master)
+  src.connect(filter(type, freq, 1)).connect(g).connect(world)
   src.start(t, Math.random() * 1.5, dur + 0.05)
 }
 
@@ -319,4 +322,19 @@ export function setSoundEnabled(v: boolean) {
   if (!ctx) return void (v && initAudio())
   if (v) void ctx.resume()
   master.gain.setTargetAtTime(v ? VOLUME : 0, ctx.currentTime, 0.08)
+}
+
+/** Turns the world's sound (music, ambience, effects) down while the cinema trailer plays, and back up after. */
+export function duckWorld(on: boolean) {
+  if (ctx && world) world.gain.setTargetAtTime(on ? 0.15 : 1, ctx.currentTime, 0.4)
+}
+
+const routed = new WeakSet<HTMLMediaElement>()
+/** Sends a video's sound through the master volume, so the sound button mutes it like everything else. */
+export function playThrough(el: HTMLMediaElement) {
+  initAudio()
+  if (!ctx) return void (el.muted = !enabled)
+  if (routed.has(el)) return
+  routed.add(el)
+  ctx.createMediaElementSource(el).connect(master)
 }

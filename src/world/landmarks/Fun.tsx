@@ -5,6 +5,7 @@ import { CHRONO, DASH, FACE_YAW, HARBOR, HOME_PIECES, JOURNEY, MERGE, SMILE, SUN
 import { player } from '../player'
 import { CAST_MS, GEARS_PER_ISLAND, addSpots, emote, game, onCaught, sitAt, usePlay, type Spot } from '../play'
 import { useStore } from '../../store'
+import { nearerSeat, startTrailer, useTrailer } from '../trailer'
 import { sfx } from '../../audio'
 import { profile } from '../../content'
 import { C, box, gear, hex, merge } from './kit'
@@ -66,9 +67,19 @@ function HomeFun({ def }: { def: IslandDef }) {
   const h = HOME_PIECES
   useSpots(def.id, () => [
     { xz: h.campfire, reach: 2.6, label: () => 'Sit by the fire', use: () => (sitAt(def.id, placed(h.campfire, 0.4, 1, 1.3, 0.4), h.campfire), stamp(def.id, 'Home Isle: you took a break by the fire.')) }, // on the log seat
+    {
+      xz: [(h.benchL[0] + h.benchR[0]) / 2, (h.benchL[1] + h.benchR[1]) / 2],
+      reach: 2.6,
+      // while it plays the button stands him up (which stops it), so it never falls through to boarding the ship
+      label: () => (useTrailer.getState().playing ? 'Stand up' : 'Watch the trailer'),
+      use: () => {
+        if (useTrailer.getState().playing) return void (game.emote = null)
+        sitAt(def.id, nearerSeat([player.pos.x - def.position[0], player.pos.z - def.position[2]], h.benchL, h.benchR), h.screen, true)
+        startTrailer()
+      },
+    },
     { xz: h.arcade, reach: 2.0, label: () => 'Play Fruit Slice 3D (opens a new tab)', use: () => profile.highlight?.url && window.open(profile.highlight.url, '_blank', 'noopener') },
     { xz: h.postbox, reach: 1.9, label: () => 'Send Burhanuddin a message', use: () => useStore.setState({ advRead: 'contact' }) },
-    { xz: h.screen, reach: 3.6, label: () => 'Watch the trailer', use: () => useStore.setState({ advRead: 'cinema' }) },
   ])
   return null
 }

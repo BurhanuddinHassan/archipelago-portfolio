@@ -5,7 +5,7 @@ import { SEAT } from './SkyShip'
 import { player } from './player'
 import { useStore } from '../store'
 import { readInput } from './input'
-import { game, spotNear } from './play'
+import { chooseAction, game, spotNear } from './play'
 import { setShip, sfx } from '../audio'
 
 /**
@@ -61,7 +61,7 @@ export function createAdventure(colliders: Circle[][], islets: [number, number, 
   let dock: THREE.Vector3 | null = null
   let stride = 0
   const pos = new THREE.Vector3(), shipPos = new THREE.Vector3(), seat = new THREE.Vector3(), tmp = new THREE.Vector3(), camTarget = new THREE.Vector3()
-  const s = { ready: false, on: 'foot' as 'foot' | 'ship', island: 0, yaw: 0, vy: 0, air: false, shipYaw: MOOR_YAW, shipSpeed: 0, camYaw: 0.62, camPitch: 1.12, camDist: 9, lastLook: -10, hop: null as Hop | null, key: '' }
+  const s = { ready: false, on: 'foot' as 'foot' | 'ship', island: 0, yaw: 0, vy: 0, air: false, shipYaw: MOOR_YAW, shipSpeed: 0, camYaw: 0.62, camPitch: 1.12, camDist: 9, lastLook: -10, hop: null as Hop | null, key: '', camGoal: null as number | null }
   const centre = (i: number) => ISLANDS[i].position
   const local = (i: number, v: THREE.Vector3): [number, number] => [v.x - centre(i)[0], v.z - centre(i)[2]]
   const floor = (i: number, lx: number, lz: number) => centre(i)[1] + groundY(ISLANDS[i], lx, lz)
@@ -136,6 +136,12 @@ export function createAdventure(colliders: Circle[][], islets: [number, number, 
     c.drag.dy = 0
     if (look || tilt) s.lastLook = time
     s.camYaw -= look
+    // a seat that asked for it (the cinema) swings the camera behind the Pilot, unless the visitor looks around
+    if (look || tilt) s.camGoal = null
+    else if (s.camGoal !== null) {
+      s.camYaw = lerpAngle(s.camYaw, s.camGoal, 1 - Math.exp(-dt * 3))
+      if (Math.abs(Math.atan2(Math.sin(s.camGoal - s.camYaw), Math.cos(s.camGoal - s.camYaw))) < 0.01) s.camGoal = null
+    }
     s.camPitch = Math.min(1.42, Math.max(0.45, s.camPitch - tilt))
 
     // ---- the info card is open: everything else waits; F, Esc or B closes it
@@ -182,6 +188,7 @@ export function createAdventure(colliders: Circle[][], islets: [number, number, 
           const { xz, face } = game.teleport
           pos.set(centre(s.island)[0] + xz[0], pos.y, centre(s.island)[2] + xz[1])
           if (face) s.yaw = Math.atan2(face[0] - xz[0], face[1] - xz[1])
+          if (face && game.teleport.frame) s.camGoal = s.yaw + Math.PI
         }
         game.teleport = null
       }
@@ -231,13 +238,14 @@ export function createAdventure(colliders: Circle[][], islets: [number, number, 
       }
       // the action button: whichever is nearer, something to do here or the ship
       const shipDist = Math.hypot(pos.x - shipPos.x, pos.z - shipPos.z), near = spotNear(def.id, lx, lz)
-      if (near && !(shipDist < BOARD_REACH && shipDist < near.dist)) {
+      const choice = chooseAction(near ? near.dist : null, shipDist < BOARD_REACH ? shipDist : null, game.emote?.pose === 'sit')
+      if (near && choice === 'spot') {
         act = near.label
         if (input.act) {
           sfx('use')
           near.spot.use()
         }
-      } else if (shipDist < BOARD_REACH) {
+      } else if (choice === 'ship') {
         act = 'Board the ship'
         if (input.act) {
           game.emote = null

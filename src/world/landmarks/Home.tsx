@@ -8,6 +8,8 @@ import { shadowTexture } from '../Ambient'
 import { C, blob, box, canvasTexture, cone, cyl, disc, hex, merge, prism, sphere, torus } from './kit'
 import { Board, Fire, labelTex, pathRibbon, placer } from './parts'
 import { At } from './Chrono'
+import { game } from '../play'
+import { stopTrailer, trailerTexture, useTrailer } from '../trailer'
 
 /**
  * Home Isle: a cosy cottage, an outdoor cinema for the trailer, a post box at the Contact stop,
@@ -192,6 +194,11 @@ export function Cinema({ def, night }: { def: IslandDef; night: boolean }) {
   const { body, bulbs } = useMemo(cinema, [])
   const seat = useMemo(bench, [])
   const tex = useMemo(screenTexture, [])
+  // Adventure Mode: the trailer plays on the screen while the Pilot sits on a log; standing up stops it
+  const playing = useTrailer((t) => t.playing)
+  useFrame(() => {
+    if (playing && game.emote?.pose !== 'sit') stopTrailer()
+  })
   return (
     <>
       <group position={at} rotation={[0, FACE_YAW, 0]}>
@@ -199,7 +206,7 @@ export function Cinema({ def, night }: { def: IslandDef; night: boolean }) {
         <GlowMesh geometry={bulbs} night={night} day="#d9cfbf" />
         <mesh position={[0, 2.1, 0.035]}>
           <planeGeometry args={[3.7, 2.08]} />
-          <meshBasicMaterial map={tex} toneMapped={false} />
+          <meshBasicMaterial map={(playing && trailerTexture()) || tex} toneMapped={false} />
         </mesh>
         {night && <pointLight position={[0, 2.2, 1.6]} color="#9fb4ff" intensity={5} distance={7} />}
       </group>
