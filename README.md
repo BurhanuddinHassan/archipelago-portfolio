@@ -3,8 +3,8 @@
 The interactive 3D portfolio of **Burhanuddin Hassan**, Game Developer & Technical Environment Artist.
 Live: **https://burhanuddin-hassan.vercel.app**
 
-A world of floating islands, one per project. Scroll and a small sky-ship carries the Pilot (Burhanuddin's own rigged
-character) from island to island while the story of each project appears beside it. Or press **Explore freely** and
+A world of floating islands, one per project. Scroll and a small sky-ship carries the Pilot (Burhanuddin's
+avatar) from island to island while the story of each project appears beside it. Or press **Explore freely** and
 walk and sail the archipelago yourself, with a keyboard or a game controller.
 
 Built for the Web3D course at NED University, and used as a real job-hunting portfolio.
@@ -147,8 +147,9 @@ The full write-up is in the project report.
   CC0 1.0 (public domain), https://quaternius.com. Recoloured, smooth-shaded and merged into `public/models/props.glb`.
 - **Islands, sky, clouds, the sky-ship and every landmark**: generated in code for this project
   (`src/world/islandGen.ts`, `src/world/SkyShip.tsx`, `src/world/landmarks/`).
-- **The Pilot character**: base mesh generated from a photo with an AI image-to-3D tool, then rigged and
-  animated with automated tools and prepared for the web by Burhanuddin. Texture atlas re-packed by `tools/rebake-character.mjs`.
+- **The Pilot character**: 3D model created with [Meshy](https://www.meshy.ai) from Burhanuddin's photo, licensed
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ("Model created with Meshy – CC BY 4.0 License"). Modified:
+  rigged and animated in Blender through Blender MCP, texture re-packed, and exported for the web. Texture atlas re-packed by `tools/rebake-character.mjs`.
 - **Behind the Smile mask**: Burhanuddin's own model from the game (Blockbench), converted to code in `maskData.ts`.
 - **Sound recordings** (`public/audio/`, trimmed and looped from the [AmbientSounds](https://github.com/Muges/ambientsounds) collection):
   *Wind* by felix.blume (CC0), *Fireplace* by inchadney (CC0), *Stream* by mystiscool (CC BY 3.0), all from freesound.org.
